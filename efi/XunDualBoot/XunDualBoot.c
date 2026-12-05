@@ -1883,15 +1883,16 @@ ExecuteUmsAction (
   AppendAscii (Msg, &Pos, sizeof (Msg), "UMS ACTIVE Fn=");
   AppendHexU64 (Msg, &Pos, sizeof (Msg), (UINT64)FnStatus);
   AppendAscii (Msg, &Pos, sizeof (Msg), UsbConn ? " Conn=1" : " Conn=0");
-  AppendAscii (Msg, &Pos, sizeof (Msg), " - [VOL+] Reboot");
+  AppendAscii (Msg, &Pos, sizeof (Msg), " - [VOL+ x3] Reboot");
   if (Ui->GopReady) {
     RenderGopToast (Ui, Msg, FALSE);
   } else {
-    PrintLine (L"UMS ACTIVE - Press [Vol+] to stop and reboot");
+    PrintLine (L"UMS ACTIVE - Press [Vol+] 3 times to stop and reboot");
   }
 
   EFI_STATUS LastEv = EFI_SUCCESS;
   BOOLEAN    EvShown = FALSE;
+  UINTN      VolUpCount = 0;
 
   (VOID)gBS->SetWatchdogTimer (0, 0, 0, NULL);
 
@@ -1903,14 +1904,22 @@ ExecuteUmsAction (
       Pos = 0;
       AppendAscii (Msg, &Pos, sizeof (Msg), "UMS ACTIVE Ev=");
       AppendHexU64 (Msg, &Pos, sizeof (Msg), (UINT64)Status);
-      AppendAscii (Msg, &Pos, sizeof (Msg), " - [VOL+] Stop");
+      AppendAscii (Msg, &Pos, sizeof (Msg), " - [VOL+ x3] Stop");
       if (Ui->GopReady) {
         RenderGopToast (Ui, Msg, FALSE);
       }
     }
     if (PollKey (&Key)) {
-      if (Key.ScanCode == SCAN_UP || IsSelectKey (&Key)) {
-        break;
+      if (Key.ScanCode == SCAN_UP) {
+        VolUpCount++;
+        if (VolUpCount >= 3U) {
+          break;
+        }
+        if (Ui->GopReady) {
+          RenderGopToast (Ui, (VolUpCount == 1U) ? "UMS: Press [VOL+] 2 more times to reboot" : "UMS: Press [VOL+] 1 more time to reboot", FALSE);
+        }
+      } else {
+        VolUpCount = 0;
       }
     }
   }
