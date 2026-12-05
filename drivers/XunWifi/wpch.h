@@ -15,7 +15,7 @@
 #include "TlvGeneratorParser.hpp"
 #include "wlanif.h"
 
-#define XUN_WIFI_VERSION  "v0.31"
+#define XUN_WIFI_VERSION  "v0.32"
 #define XUN_WIFI_TAG      'iWzT'
 
 #define WLOG(...)           LogPrint (__VA_ARGS__)
@@ -49,6 +49,7 @@ void SendIndication(const WDI_MESSAGE_HEADER *Orig, UINT16 MessageId, UINT32 Tra
                     const UCHAR *Tlv, ULONG TlvLen);
 void SendM4(const WDI_MESSAGE_HEADER *M1, UINT16 CompleteId, NTSTATUS Status);
 void CompleteM3(WIFIREQUEST Request, NTSTATUS Status);
+void WlanOnStop(void);
 
 /* wconn.cpp */
 void OnConnect(WIFIREQUEST Request, const WDI_MESSAGE_HEADER *Hdr, const UCHAR *Tlv, ULONG TlvLen);

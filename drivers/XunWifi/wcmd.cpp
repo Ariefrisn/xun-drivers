@@ -11,7 +11,7 @@
 
 #define MAX_BSS          64
 #define MAX_BODY         1024                    /* beacon/probe body bytes kept per BSS */
-#define SCAN_TIMEOUT_MS  20000
+#define SCAN_TIMEOUT_MS  35000
 
 typedef struct {
     UCHAR   Bssid[6];
@@ -182,6 +182,11 @@ extern "C" VOID WlanOnReady(const UCHAR *Mac)
     UNREFERENCED_PARAMETER(Mac);
     s_FwReady = TRUE;
     WLOG("WLAN firmware ready for WiFiCx (scan %s)\r\n", s_ScanPending ? "pending" : "idle");
+}
+
+void WlanOnStop(void)
+{
+    s_FwReady = FALSE;
 }
 
 extern "C" VOID WlanOnBss(const UCHAR *Bssid, const UCHAR *Body, ULONG BodyLen, ULONG Channel, LONG Rssi,

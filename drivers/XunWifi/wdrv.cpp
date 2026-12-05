@@ -122,6 +122,17 @@ static VOID ModemThread(PVOID Context)
     ExSetTimerResolution(10000, TRUE);
     s = ModemPasTest();                                /* returns only on gModemStop or a failure */
     WLOG("ModemPasTest returned %llx%s\r\n", (ULONGLONG)s, gModemStop ? " (driver stop)" : "");
+    if (!gModemStop) {
+        LARGE_INTEGER delay;
+        delay.QuadPart = -(LONGLONG)1500 * 10000;
+        WLOG("retrying modem boot after warm-restart failure\r\n");
+        ModemShutdown();
+        KeDelayExecutionThread(KernelMode, FALSE, &delay);
+        if (!gModemStop) {
+            s = ModemPasTest();
+            WLOG("ModemPasTest retry returned %llx%s\r\n", (ULONGLONG)s, gModemStop ? " (driver stop)" : "");
+        }
+    }
     LogSetLazy(FALSE);
     ExSetTimerResolution(0, FALSE);
     PsTerminateSystemThread(STATUS_SUCCESS);
@@ -176,6 +187,7 @@ static void StopModemAndShutdown(XUN_WIFI_DEVICE *Dev, PCSTR Reason)
         Dev->ModemThread = nullptr;
     }
     if (InterlockedExchange(&s_ModemActive, 0) != 0) {
+        WlanOnStop();
         ModemShutdown();
     }
 }
