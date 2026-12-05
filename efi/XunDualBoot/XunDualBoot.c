@@ -140,8 +140,6 @@ static EFI_SIMPLE_TEXT_INPUT_PROTOCOL  *gIn;
 typedef enum {
   ACTION_WINDOWS = 0,
   ACTION_ANDROID,
-  ACTION_RECOVERY,
-  ACTION_FASTBOOT,
   ACTION_UMS,
   ACTION_SHUTDOWN,
   ACTION_COUNT
@@ -150,8 +148,6 @@ typedef enum {
 static CONST CHAR16 *mMenuLabels[ACTION_COUNT] = {
   L"Boot Windows 11 (Slot A)",
   L"Boot Android (Slot B)",
-  L"Boot PBRP Recovery (Slot B)",
-  L"Reboot to Fastboot Bootloader",
   L"USB Mass Storage (UMS Mode)",
   L"Power Off Tablet"
 };
@@ -912,23 +908,23 @@ WriteMiscCommand (
   return Ctx->BlockIo->FlushBlocks (Ctx->BlockIo);
 }
 
-#define COL_BG          0x000000U
-#define COL_SURFACE     0x0D1218U
-#define COL_SURFACE_SEL 0x131B24U
-#define COL_DOCK        0x11161EU
-#define COL_DOCK_SEL    0x18212CU
-#define COL_DOCK_PWR    0x1D1013U
-#define COL_BORDER      0x222A35U
-#define COL_BORDER_PWR  0x4A1D24U
-#define COL_TEXT_PRI    0xF8FAFCU
-#define COL_TEXT_DIM    0xCBD5E1U
-#define COL_TEXT_SUB    0x6E7681U
-#define COL_TEXT_MUTE   0x4B5563U
-#define COL_WIN_BLUE    0x0078D4U
-#define COL_AND_GREEN   0x3DDC84U
-#define COL_TRACK       0x1E2530U
-#define COL_ERR_BG      0x3B1219U
-#define COL_ERR_BORDER  0xF43F5EU
+#define COL_BG          0xE8EEF6U
+#define COL_SURFACE     0xF4F7FBU
+#define COL_SURFACE_SEL 0xFFFFFFU
+#define COL_DOCK        0xF4F7FBU
+#define COL_DOCK_SEL    0xFFFFFFU
+#define COL_DOCK_PWR    0xFEF2F2U
+#define COL_BORDER      0xCBD5E1U
+#define COL_BORDER_PWR  0xFCA5A5U
+#define COL_TEXT_PRI    0x0F172AU
+#define COL_TEXT_DIM    0x334155U
+#define COL_TEXT_SUB    0x64748BU
+#define COL_TEXT_MUTE   0x64748BU
+#define COL_WIN_BLUE    0x007AFFU
+#define COL_AND_GREEN   0x16A34AU
+#define COL_TRACK       0xCBD5E1U
+#define COL_ERR_BG      0xFEE2E2U
+#define COL_ERR_BORDER  0xDC2626U
 
 typedef struct {
   CONST CHAR8 *Title;
@@ -938,12 +934,10 @@ typedef struct {
 } XUN_CARD_META;
 
 static CONST XUN_CARD_META mCardMeta[ACTION_COUNT] = {
-  { "Windows 11",       "Slot A - Default", "Win 11",    0x0078D4U },
-  { "Android",          "Slot B",           "Android",   0x3DDC84U },
-  { "PBRP Recovery",    "Slot B Recovery",  "PBRP",      0xF59E0BU },
-  { "Fastboot Mode",    "Qualcomm Bootldr", "Fastboot",  0xA78BFAU },
-  { "USB Mass Storage", "Expose eMMC UMS",  "UMS",       0x38BDF8U },
-  { "Power Off",        "Shut Down",        "Power Off", 0xD9534FU }
+  { "Windows 11",  "Slot A - Default", "Win 11",    0x007AFFU },
+  { "Android",     "Slot B",           "Android",   0x16A34AU },
+  { "USB Storage", "Safe eMMC UMS",    "UMS",       0x0284C7U },
+  { "Power Off",   "Shut Down",        "Power Off", 0xDC2626U }
 };
 
 typedef struct {
@@ -1277,27 +1271,17 @@ DrawVectorGlyph (
       TileCircle (Buf, BufW, BufH, Cx - 8, Cy - 2, 3, BgRgb);
       TileCircle (Buf, BufW, BufH, Cx + 8, Cy - 2, 3, BgRgb);
     }
-  } else if (Action == ACTION_RECOVERY) {
-    /* Circular recovery arrow + center cross */
-    TileRing (Buf, BufW, BufH, Cx, Cy, 26, 18, FgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 28, Cy - 6, 12, 12, BgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 5, Cy - 12, 10, 24, FgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 12, Cy - 5, 24, 10, FgRgb);
-  } else if (Action == ACTION_FASTBOOT) {
-    /* Terminal prompt box + >_ */
-    TileRoundBox (Buf, BufW, BufH, Cx - 30, Cy - 22, 60, 44, 8, 3, BgRgb, FgRgb);
-    TileText (Buf, BufW, BufH, Cx - 18, Cy - 19, ">_", 2, TRUE, FgRgb);
   } else if (Action == ACTION_UMS) {
-    /* Drive + USB link bar */
-    TileRoundBox (Buf, BufW, BufH, Cx - 28, Cy - 22, 56, 36, 8, 3, BgRgb, FgRgb);
-    TileCircle (Buf, BufW, BufH, Cx + 14, Cy - 4, 4, FgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 18, Cy + 20, 36, 5, FgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 3, Cy + 12, 6, 12, FgRgb);
+    /* Drive + USB link bar (2x scaled for Bento card) */
+    TileRoundBox (Buf, BufW, BufH, Cx - 56, Cy - 42, 112, 72, 16, 6, BgRgb, FgRgb);
+    TileCircle (Buf, BufW, BufH, Cx + 28, Cy - 6, 8, FgRgb);
+    TileRect (Buf, BufW, BufH, Cx - 36, Cy + 40, 72, 10, FgRgb);
+    TileRect (Buf, BufW, BufH, Cx - 6, Cy + 24, 12, 24, FgRgb);
   } else {
-    /* Power symbol */
-    TileRing (Buf, BufW, BufH, Cx, Cy + 3, 24, 17, FgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 7, Cy - 24, 14, 18, BgRgb);
-    TileRect (Buf, BufW, BufH, Cx - 3, Cy - 26, 6, 26, FgRgb);
+    /* Power symbol (2x scaled for Bento card) */
+    TileRing (Buf, BufW, BufH, Cx, Cy + 6, 48, 34, FgRgb);
+    TileRect (Buf, BufW, BufH, Cx - 14, Cy - 48, 28, 36, BgRgb);
+    TileRect (Buf, BufW, BufH, Cx - 6, Cy - 52, 12, 52, FgRgb);
   }
 }
 
@@ -1322,25 +1306,26 @@ InitUiContext (
   Ui->CanvasW  = (Ui->FbW >= 1120U) ? 1008U : (Ui->FbW - 96U);
   Ui->CanvasX  = (Ui->FbW - Ui->CanvasW) / 2U;
   Ui->HeaderH  = 296U;
-  Ui->HeroGap  = 48U;
+  Ui->HeroGap  = 36U;
   Ui->HeroW    = (Ui->CanvasW - Ui->HeroGap) / 2U;
-  Ui->HeroH    = 460U;
+  Ui->HeroH    = 410U;
   Ui->DockGap  = 24U;
-  Ui->DockW    = (Ui->CanvasW - (3U * Ui->DockGap)) / 4U;
-  Ui->DockBoxH = 152U;
-  Ui->DockH    = 216U;
+  Ui->DockW    = Ui->HeroW;
+  Ui->DockBoxH = Ui->HeroH;
+  Ui->DockH    = Ui->HeroH;
 
-  UINT32 TotalContentH = Ui->HeaderH + 56U + Ui->HeroH + 76U + Ui->DockH + 190U;
-  UINT32 TopMargin = (Ui->FbH > TotalContentH) ? ((Ui->FbH - TotalContentH) / 2U) : 60U;
-  if (TopMargin > 120U) {
-    TopMargin = 110U;
+  UINT32 GridH         = (Ui->HeroH * 2U) + Ui->HeroGap;
+  UINT32 TotalContentH = Ui->HeaderH + 48U + GridH + 190U;
+  UINT32 TopMargin     = (Ui->FbH > TotalContentH) ? ((Ui->FbH - TotalContentH) / 2U) : 60U;
+  if (TopMargin > 110U) {
+    TopMargin = 100U;
   }
 
   Ui->HeaderY = TopMargin;
-  Ui->HeroY   = Ui->HeaderY + Ui->HeaderH + 56U;
-  Ui->DockY   = Ui->HeroY + Ui->HeroH + 76U;
-  Ui->ToastY  = Ui->DockY + Ui->DockH + 42U;
-  Ui->FooterY = Ui->FbH - 144U;
+  Ui->HeroY   = Ui->HeaderY + Ui->HeaderH + 48U;
+  Ui->DockY   = Ui->HeroY + Ui->HeroH + Ui->HeroGap;
+  Ui->ToastY  = Ui->HeroY + GridH + 28U;
+  Ui->FooterY = Ui->FbH - 136U;
 
   UINTN MaxTileH = 480U;
   Ui->TileBufBytes = (UINTN)Ui->CanvasW * MaxTileH * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL);
@@ -1403,7 +1388,7 @@ RenderGopHeader (
   INT32 BoxH = 116;
   INT32 BoxX = 24;
   INT32 BoxY = 164;
-  TileRoundBox (Ui->TileBuf, W, H, BoxX, BoxY, BoxW, BoxH, 20, 1, 0x0A0E13U, COL_BORDER);
+  TileRoundBox (Ui->TileBuf, W, H, BoxX, BoxY, BoxW, BoxH, 20, 1, COL_SURFACE, COL_BORDER);
 
   CONST CHAR8 *HintTop = "[VOL+] Prev   [VOL-] Next   [PWR] Select";
   INT32 HintW = (INT32)(AsciiStrLen8 (HintTop) * XUN_FONT_W * 2U);
@@ -1447,7 +1432,7 @@ RenderGopHeroCard (
 
   TileRoundBox (Ui->TileBuf, W, H, 0, 0, (INT32)W, (INT32)H, 34, BWidth, Fill, Border);
 
-  DrawVectorGlyph (Ui->TileBuf, W, H, (INT32)W / 2, 168, (MENU_ACTION)Index, Meta->AccentRgb, Fill, TRUE);
+  DrawVectorGlyph (Ui->TileBuf, W, H, (INT32)W / 2, 148, (MENU_ACTION)Index, Meta->AccentRgb, Fill, TRUE);
 
   INT32 TitleW = (INT32)(AsciiStrLen8 (Meta->Title) * XUN_FONT_W * 3U);
   TileText (
@@ -1455,7 +1440,7 @@ RenderGopHeroCard (
     W,
     H,
     ((INT32)W - TitleW) / 2,
-    298,
+    268,
     Meta->Title,
     3,
     TRUE,
@@ -1468,14 +1453,17 @@ RenderGopHeroCard (
     W,
     H,
     ((INT32)W - SubW) / 2,
-    376,
+    336,
     Meta->Sub,
     2,
     FALSE,
-    Selected ? COL_TEXT_DIM : COL_TEXT_SUB
+    Selected ? Meta->AccentRgb : COL_TEXT_SUB
     );
 
-  UINTN DestX = Ui->CanvasX + ((Index == ACTION_ANDROID) ? (Ui->HeroW + Ui->HeroGap) : 0U);
+  UINTN Col   = Index % 2U;
+  UINTN Row   = Index / 2U;
+  UINTN DestX = Ui->CanvasX + (Col * (Ui->HeroW + Ui->HeroGap));
+  UINTN DestY = Ui->HeroY + (Row * (Ui->HeroH + Ui->HeroGap));
   Ui->Gop->Blt (
              Ui->Gop,
              Ui->TileBuf,
@@ -1483,61 +1471,7 @@ RenderGopHeroCard (
              0,
              0,
              DestX,
-             Ui->HeroY,
-             W,
-             H,
-             0
-             );
-}
-
-static VOID
-RenderGopDockItem (
-  IN XUN_UI_CTX *Ui,
-  IN UINTN      Index,
-  IN BOOLEAN    Selected
-  )
-{
-  CONST XUN_CARD_META *Meta = &mCardMeta[Index];
-  UINT32 W = Ui->DockW;
-  UINT32 H = Ui->DockH;
-  TileFill (Ui->TileBuf, W, H, COL_BG);
-
-  BOOLEAN IsPwr  = (Index == ACTION_SHUTDOWN);
-  UINT32 Fill    = Selected ? (IsPwr ? 0x2B1418U : COL_DOCK_SEL) : (IsPwr ? COL_DOCK_PWR : COL_DOCK);
-  UINT32 Border  = Selected ? Meta->AccentRgb : (IsPwr ? COL_BORDER_PWR : COL_BORDER);
-  INT32  BWidth  = Selected ? 3 : 1;
-  UINT32 IconCol = (Selected || IsPwr) ? Meta->AccentRgb : COL_TEXT_DIM;
-
-  TileRoundBox (Ui->TileBuf, W, H, 0, 0, (INT32)W, (INT32)Ui->DockBoxH, 24, BWidth, Fill, Border);
-  DrawVectorGlyph (Ui->TileBuf, W, H, (INT32)W / 2, (INT32)Ui->DockBoxH / 2, (MENU_ACTION)Index, IconCol, Fill, FALSE);
-
-  INT32 LblW = (INT32)(AsciiStrLen8 (Meta->DockLabel) * XUN_FONT_W * 2U);
-  INT32 LblX = ((INT32)W - LblW) / 2;
-  if (LblX < 0) {
-    LblX = 0;
-  }
-  TileText (
-    Ui->TileBuf,
-    W,
-    H,
-    LblX,
-    (INT32)Ui->DockBoxH + 18,
-    Meta->DockLabel,
-    2,
-    Selected,
-    Selected ? COL_TEXT_PRI : (IsPwr ? Meta->AccentRgb : COL_TEXT_DIM)
-    );
-
-  UINTN SlotIdx = Index - ACTION_RECOVERY;
-  UINTN DestX = Ui->CanvasX + (SlotIdx * (Ui->DockW + Ui->DockGap));
-  Ui->Gop->Blt (
-             Ui->Gop,
-             Ui->TileBuf,
-             EfiBltBufferToVideo,
-             0,
-             0,
-             DestX,
-             Ui->DockY,
+             DestY,
              W,
              H,
              0
@@ -1551,11 +1485,7 @@ RenderGopOption (
   IN BOOLEAN    Selected
   )
 {
-  if (Index <= ACTION_ANDROID) {
-    RenderGopHeroCard (Ui, Index, Selected);
-  } else {
-    RenderGopDockItem (Ui, Index, Selected);
-  }
+  RenderGopHeroCard (Ui, Index, Selected);
 }
 
 static VOID
@@ -1993,30 +1923,9 @@ ExecuteAction (
     return;
   }
 
-  if (Action == ACTION_FASTBOOT) {
-    if (Ui->GopReady) {
-      RenderGopToast (Ui, "Rebooting to Fastboot...", FALSE);
-    } else {
-      PrintLine (L"\r\nRebooting to Fastboot...");
-    }
-    Status = WriteMiscCommand (Ctx, "bootonce-bootloader", NULL);
-    if (EFI_ERROR (Status)) {
-      if (Ui->GopReady) {
-        RenderGopToast (Ui, "Failed writing misc partition", TRUE);
-      } else {
-        PrintStatusError (L"Failed writing misc", Status);
-      }
-      WaitForAnyKey ();
-      return;
-    }
-    CloseInternalEmmc (Ctx);
-    gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
-    return;
-  }
-
-  /* Android or PBRP Recovery on Slot B */
+  /* Android on Slot B */
   if (Ui->GopReady) {
-    RenderGopToast (Ui, (Action == ACTION_RECOVERY) ? "Switching to Slot B (Recovery)..." : "Switching to Slot B (Android)...", FALSE);
+    RenderGopToast (Ui, "Switching to Slot B (Android)...", FALSE);
   } else {
     PrintLine (L"\r\nSwitching to Slot B...");
   }
@@ -2034,11 +1943,7 @@ ExecuteAction (
     return;
   }
 
-  if (Action == ACTION_RECOVERY) {
-    Status = WriteMiscCommand (Ctx, "boot-recovery", "recovery\n");
-  } else {
-    Status = WriteMiscCommand (Ctx, NULL, NULL);
-  }
+  Status = WriteMiscCommand (Ctx, NULL, NULL);
   if (EFI_ERROR (Status)) {
     if (Ui->GopReady) {
       RenderGopToast (Ui, "Failed updating misc - press any key", TRUE);
