@@ -1,11 +1,26 @@
 @echo off
-net session >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs -FilePath '%~f0'" & exit /b)
+setlocal
+title Enable OpenSSH Server - ARS PROJECT v1
+
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    if /i "%~1"=="ELEVATED" (
+        echo [ERROR] Administrator privileges are required to enable OpenSSH Server.
+        pause
+        exit /b 1
+    )
+    echo Requesting Administrator privileges...
+    powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','\"%~f0\" ELEVATED' -Verb RunAs"
+    exit /b
+)
+
 chcp 65001 >nul
-rem Turns on the OpenSSH server (port 22, key login, PowerShell shell, starts with Windows) so the
-rem build host can work with the tablet over Wi-Fi. Needs xun_win.pub and OpenSSH-ARM64.zip next to
-rem it (without the zip it tries Windows Update). Writes enable-ssh.log and tablet-ip.txt here.
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0enable-ssh.ps1"
+if exist "%~dp0tablet-ip.txt" (
+    echo.
+    echo Tablet IP(s):
+    type "%~dp0tablet-ip.txt"
+)
 echo.
-echo Done. Bring back the flash drive (enable-ssh.log, tablet-ip.txt).
 pause
