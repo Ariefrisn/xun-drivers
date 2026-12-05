@@ -2,7 +2,7 @@
 setlocal enableextensions
 title ARS PROJECT - Redmi Pad SE (xun) Toolkit
 
-net session >nul 2>&1
+fltmc >nul 2>&1
 if %errorlevel% neq 0 (
     if /i "%~1"=="ELEVATED" (
         echo [ERROR] Administrator privileges are required to run ARS XUN Toolkit.
