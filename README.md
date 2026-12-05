@@ -1,68 +1,99 @@
-# xun-drivers
+<div align="center">
 
-Windows 11 on ARM64 driver stack and Mesa UMD for **Xiaomi Redmi Pad SE** (`xun`, Qualcomm SM6225 *khaje*, Wi-Fi only `apq`).
+# ARS PROJECT WOA — Xiaomi Redmi Pad SE (`xun`)
 
-> **Important:** Build the `.sys` drivers and `xungpu_d3d10.dll` via GitHub Actions (`.github/workflows/build.yml` and `.github/workflows/mesa.yml`), unless WDK `10.0.26100.0` + MSBuild ARM64 + Clang-CL/Meson are installed locally.
+**Windows 11 on ARM64 + Android Dual-Boot Firmware, Recovery, Boot Picker & Drivers**  
+Qualcomm Snapdragon 680 (`SM6225` / *khaje*, Wi-Fi only `apq`, eMMC `4 / 6 / 8 GB` RAM, `64 / 128 / 256 GB` Storage)
 
-## Verified Hardware Mapping (`xun`)
+[![Build Drivers](https://github.com/Ariefrisn/xun-drivers/actions/workflows/build.yml/badge.svg)](https://github.com/Ariefrisn/xun-drivers/actions/workflows/build.yml)
+[![Build Mesa UMD](https://github.com/Ariefrisn/xun-drivers/actions/workflows/mesa.yml/badge.svg)](https://github.com/Ariefrisn/xun-drivers/actions/workflows/mesa.yml)
 
-| Subsystem | Driver | Bus / Hardware | Key Details |
+[Downloads & Releases](https://github.com/Ariefrisn/xun-drivers/releases) • [Compatibility Status](#hardware--driver-compatibility) • [Build & Install Guide](docs/BUILD_AND_INSTALL.md) • [Changelog & Known Issues](CHANGELOG.md) • [Credits](#credits--acknowledgments)
+
+</div>
+
+---
+
+## What Is Included in This Repository
+
+| Component | Path | Description |
+|---|---|---|
+| **Windows 11 ARM64 Drivers** | [`drivers/`](drivers/) | 15 KMDF/UMDF/WDDM/ACX kernel drivers (`XunGpuW`, `XunTouch`, `XunWifi`, `XunBluetooth`, `XunAudio`, `XunSpeaker`, `XunButtons`, `XunBattery`, `XunBacklight`, `XunDisplay`, `XunCpu`, `XunRpm`, `XunUsb`, `XunModem`, `XunGpu`) |
+| **Mesa Freedreno UMD** | [`mesa-overlay/`](mesa-overlay/) | Adreno 610 user-mode D3D10/D3D11 overlay (`xungpu_d3d10.dll`) built via `.github/workflows/mesa.yml` |
+| **Mu-Silicium UEFI + ACPI** | [`efi/`](efi/) | `xunPkg`, `SimpleFbDxe` (180° landscape rotation), `MassStorage`, `DivarPkg`, `DSDT.dsl`, `build_uefi.py`, `pack_v4_uefi.py` (`Mu-xun-v4.img`) |
+| **XunDualBoot Picker** | [`efi/XunDualBoot/`](efi/XunDualBoot/) | Standalone UEFI `BOOTAA64.EFI` (**Silver Frost 2x2** UI: Windows 11, Android Slot B, UMS Mode, Power Off) |
+| **PBRP v3 & Scripts** | [`recovery/`](recovery/) | Docs & dynamic recovery scripts (`xun_partition.sh`, `xun_probe_hw.sh`, `pbrp_ums_enable.sh`, `unattend.xml`) for `PBRP 4.0 ARS v3` |
+| **Deploy & Diag Toolkit** | [`tools/deploy/`](tools/deploy/) | Offline injector (`inject-pbrp-ums.ps1`), `install.cmd`, `ARS-XUN-Toolkit.ps1`, `xun-boot.ps1`, log/conflict checkers |
+
+---
+
+## Downloads
+
+### 1. Prebuilt Firmware, Recovery & Driver Builds (on GitHub)
+- **UEFI + Recovery + Boot Picker Binaries:** Available on **[GitHub Releases](https://github.com/Ariefrisn/xun-drivers/releases)**:
+  - `pbrp-4.0-xun-ars-v3-los24base.img` — PBRP 4.0 ARS v3 Recovery (working `boot-hal-1-2` slot switching, `hwservicemanager`, ConfigFS UMS `mass_storage.0`, `sgdisk`/`mkfs.fat`/`parted`/`awk`, 3-panel touch)
+  - `Mu-xun-v4.img` — Recompiled `Mu-Silicium` UEFI (`boot_a` Header v4)
+  - `vbmeta_disabled.img` — AVB-disabled `vbmeta` (`flags=0x03`, required so ABL boots modified `boot_a`/`recovery`)
+  - `XunDualBoot-BOOTAA64.efi` — Prebuilt Silver Frost 2x2 boot manager
+- **Signed Driver Bundle & Mesa UMD:** Run or download from **[GitHub Actions](https://github.com/Ariefrisn/xun-drivers/actions)** (`XunBundle-arm64` + `xungpu-umd-arm64`).
+
+### 2. All-in-One Windows 11 Dual-Boot GUI Studio (`ARS-PROJECT-WOA-XUN-V1.zip`)
+> **External Download Link:** *(Coming soon — link will be added here due to the ~7.2 GiB bundled `install.esd` Windows 11 ARM64 image size.)*
+
+---
+
+## Hardware & Driver Compatibility
+
+Honest live status verified on **Xiaomi Redmi Pad SE (`xun`)**:
+
+| Subsystem | Driver / Component | Status | Technical Notes |
 |---|---|---|---|
-| **GPU + Display (WDDM 2.x)** | `XunGpuW` + `mesa-overlay` (`xungpu_d3d10.dll`) | `ACPI\TPZG0610` (Adreno 610 + MDSS) | `1200x1920@90Hz` (`m84_42_03_0c`: h `50/20/36`, v `410/6/10`), HW 180° flip (`SSPP_SRC_FORMAT +0x30 \|= 0xC000`), `C:\xun\disp.noflip` override, FW `C:\xun\fw\gpu\a610_zap.{mdt,b02}` + `a630_sqe.fw`, UMD opt-in `C:\xun\umd.enable` |
-| **Fallback Display (KMDOD)** | `XunDisplay` | `Root\XunDisplay` (yields to `ACPI\TPZG0610`) | `1200x1920@90Hz` + `60Hz` EDID (`"XUN"`), SW 180° compose (`C:\xun\disp.noflip` override), `0°/90°/180°/270°` rotation unlocked |
-| **Backlight** | `XunBacklight` (+ integrated in `XunDisplay`/`XunGpuW`) | `KTZ8866@0x11` on `QUP0 SE1` I2C | `HWEN GPIO 102 SOUTH`, `C:\xun\bl.dcs` DSI0 DCS fallback, serialized via `xun_qup_lock.h` |
-| **Touchscreen** | `XunTouch` | FocalTech `FT8203` on `QUP0 SE0` SPI (`0x04A80000`) | `GPIO 0..3 WEST func 1`, `6.4 MHz`, `GCC_QUP0_S0_CBCR=0x1F144` / `S0_RCG=0x1F148` `BIT(10)`, reg `0x01` 62-byte SPI v2 + CRC16 (`0x8408`), `0..11999 x 0..19199` (15-bit) + 12-bit fallback, 180° flip (`C:\xun\touch.noflip`), optional PRAM upload from `C:\xun\fw\focaltech_ts_fw*.bin` |
-| **Battery / PD / Gauge** | `XunBattery` | `SC89890H@0x6A` + `SC2150@0x4E` (`SE1`) & `SH366101@0x55` (`SE2`) | `SE2 GPIO 6/7 WEST` (`0x1F3A4`/`0x1F3A8` `BIT(12)`), `8000 mAh`, per-transaction `xun_qup_lock.h` locking |
-| **Buttons & Cover** | `XunButtons` | `TLMM GPIO 66 WEST` (`0x00542000`) + key events | Active-low Hall lid/sleep switch (`System Sleep 0x82`), `C:\xun\hall.off` override |
-| **Audio / Speaker Amps** | `XunAudio` + `XunSpeaker` | `QUP0 SE1` & `SE2` I2C (`0x34, 0x35, 0x28, 0x29, 0x2B, 0x59`) | Reset `GPIO 106 SOUTH` + `GPIO 70 WEST`, runtime `sipa`/`fs16xx` detection, serialized via `xun_qup_lock.h` |
-| **Other Platform** | `XunCpu`, `XunRpm`, `XunWifi`, `XunModem`, `XunGpu` | SoC clocks / RPM GLINK / WCN3990 | `XunWifi` and `XunModem` are mutually exclusive (never install both) |
+| **UEFI & Dual-Boot** | `Mu-xun-v4.img` + `XunDualBoot.efi` | **Working** | Dynamic RAM (`4/6/8 GB`) & storage (`64/128/256 GB`), 180° landscape `SimpleFbDxe`, clean Slot A/B switching without live GPT corruption |
+| **Custom Recovery** | `PBRP 4.0 ARS v3` (LOS24 base) | **Working** | Full `boot-hal-1-2` + `hwservicemanager` slot control, UMS gadget, all partition CLI tools |
+| **Display & Adreno 610 GPU** | `XunGpuW` + `xungpu_d3d10.dll` + `XunDisplay` | **Working** | `1200x1920@90Hz` & 60Hz, 180° hardware flip (`disp.noflip` override), direct scanout + Mesa Freedreno D3D, `KTZ8866` backlight |
+| **Backlight** | `XunBacklight` / `XunGpuW` | **Working** | `KTZ8866@0x11` on `QUP0 SE1`, `xun_qup_lock.h` synchronization, `bl.dcs` fallback |
+| **Touch (Huaxing & BOE)** | `XunTouch` | **Working** | FocalTech `FT8203` SPI (`QUP0 SE0`), 2ms poll, wake-on-touch, 180° flip (`touch.noflip` override), firmware from unit `/vendor/firmware` |
+| **Touch (Tianma Panel)** | Novatek `NVT-ts-spi` (`m84_36_02_0a`) | **Not Working / Untested** | Screen & GPU boot fine, **touch input is not implemented yet** (USB/BT mouse required; no Tianma hardware unit for testing) |
+| **Buttons, Hall Cover & Auto-Rotate** | `XunButtons` + `XunAudio` | **Working** | Power (`Win+L` + panel off / shutdown), Volume Up/Down, Hall lid switch (`hall.off` override), HID 3D Accelerometer Auto-Rotate |
+| **Battery & Charging Gauge** | `XunBattery` | **Working** | `SC89890H` + `SC2150` + `WUSB3801` + `SH366101` (`QUP0 SE1/SE2`), 8000 mAh reporting |
+| **Wi-Fi (`WCN3990`)** | `XunWifi` (`v0.32`) | **Working** | Active 22ch non-DFS scan + WPA2 + warm-restart MPSS retry *(mutually exclusive with `XunModem`)* |
+| **Bluetooth (`WCN3990`)** | `XunBluetooth` (`v0.34`) | **Working** | UART H4/IBS (`921600` baud fallback), Windows Settings pairing & TWS audio |
+| **Audio & Speakers** | `XunAudio` + `XunSpeaker` (`v0.38`) | **Working (WIP tuning)** | ADSP PAS boot, `WCD937x` + `FS1815`/`sia81xx` runtime amp detection; unit-to-unit amp variance still monitored |
+| **CPU & RPM** | `XunCpu` + `XunRpm` | **Working** | SoC clocks and RPM GLINK requests |
+| **USB Host / OTG** | `XunUsb` (`v0.1` LowerFilter) | **Experimental** | DWC3 Host + Femto PHY bring-up; Type-C TCPC/PD & unpowered hubs may need reboot or powered OTG hub |
+| **MicroSD Slot (`SDC2`)** | Inbox SD via `DSDT.dsl` (`QCOM2466`) | **Untested / Limited** | Resource node defined in ACPI; card stability depends on inbox SD driver & unit |
+| **Sleep (`S0ix`), Cameras & HW Video Codec** | — | **Not Working / Unimplemented** | Short power press turns panel off + locks PC (`Win+L`); no deep `S0ix`, no Camera ISP, no Venus HW decode/encode |
 
-## IPC / Shared Constants
-- `XunGpuW/xungpu_escape.h` and `mesa-overlay/files/src/freedreno/drm/wddm/xungpu_escape.h` share `XUNGPU_ESC_MAGIC = 0x55504758u` (`'XGPU'`) and `XUNGPU_ALLOC_MAGIC = 0x41475058u` (`'XPGA'`).
-- Multi-driver `QUP0 SE1` / `SE2` I2C transactions synchronize via named kernel SynchronizationEvents (`\BaseNamedObjects\XunQup0Se1Lock` and `\BaseNamedObjects\XunQup0Se2Lock` via `IoCreateSynchronizationEvent` in `drivers/common/xun_qup_lock.h`).
+> See [`CHANGELOG.md`](CHANGELOG.md) for the full commit-by-commit changelog and detailed list of unsolved bugs/warnings.
 
-## Option 1 Dual-OS Slot Layout
+---
 
-| Slot | OS | `boot_*` | `recovery_*` |
+## Quick Recompile & Manual Dual-Boot Guide
+
+Full instructions for compiling drivers, `Mu-Silicium` UEFI (`Mu-xun-v4.img`), `XunDualBoot.efi`, flashing `PBRP v3` + `vbmeta_disabled.img`, and manually deploying Windows 11 ARM64 over PBRP UMS are in:
+
+- **[`docs/BUILD_AND_INSTALL.md`](docs/BUILD_AND_INSTALL.md)** — Complete build, recompile & manual installation walkthrough
+- **[`efi/README.md`](efi/README.md)** — EDK2 `Mu-Silicium` + `DSDT.dsl` + `XunDualBoot` build details
+- **[`recovery/README.md`](recovery/README.md)** — `PBRP 4.0 ARS v3` details, VINTF slot fix, and `vbmeta_disabled.img` usage
+
+### Dual-Boot Slot A / Slot B Summary
+
+| Slot | OS | Kernel / Recovery | Notes |
 |---|---|---|---|
-| **Slot A (`a`)** | **Windows 11 ARM64** | `Mu-xun-v4.img` (`boot_a`) | — |
-| **Slot B (`b`)** | **LineageOS 16 + PBRP 4.0** | `boot_b.img` (`OS=16.0.0`) | `pbrp-4.0-xun-recovery.img` (`ksz=0`, ramdisk-only) |
+| **Slot A (`_a`)** | **Windows 11 ARM64** | `boot_a` = `Mu-xun-v4.img` | `XunDualBoot` (`BOOTAA64.EFI`) boots Windows by default |
+| **Slot B (`_b`)** | **Android + PBRP v3** | `recovery_a/b` = `PBRP v3` | First Android boot requires **PBRP → Wipe → Format Data → `yes`**. *(If your ROM was originally on Slot A, flash Android/Custom ROM to Slot B in PBRP.)* |
 
-> **Why `recovery_b` needs `boot_b` to be Android:** `pbrp-4.0-xun-recovery.img` has `kernel_size = 0`, so ABL loads the kernel from `boot_<active_slot>`. If `boot_b` contains `Mu-xun-v4.img` while `current-slot = b`, both normal boot and `Vol+ + Power` launch Windows UEFI instead of PBRP.
+---
 
-Use `tools/xun-boot.ps1` (Windows host) or `tools/xun-boot.sh` (Linux/macOS):
-```powershell
-.\tools\xun-boot.ps1 status
-.\tools\xun-boot.ps1 pbrp       # RAM-boot PBRP from bootloader fastboot (no flash)
-.\tools\xun-boot.ps1 windows    # Switch active slot -> a (Windows) and reboot
-.\tools\xun-boot.ps1 android    # Switch active slot -> b (LineageOS / Vol+ PBRP) and reboot
-```
+## Credits & Acknowledgments
 
-## Build (GitHub Actions)
+Big thanks to the developers and open-source projects that made Redmi Pad SE (`xun`) Windows on ARM possible:
 
-1. Push `xun-drivers/` to a GitHub repository.
-2. Run **Build drivers** (`.github/workflows/build.yml`) -> download `XunBundle-arm64` (includes all 13 signed `out/Xun*` packages, `devcon.exe`, `xun-woa-test.cer`, `tools/deploy/*`, `tgputest`, `taudio`).
-3. Run **Build Mesa UMD** (`.github/workflows/mesa.yml`) -> download `xungpu-umd-arm64` (`xungpu_d3d10.dll`).
-
-## Offline Driver Injection via PBRP UMS (`tools/deploy/inject-pbrp-ums.ps1`)
-
-1. Boot PBRP transiently from bootloader fastboot:
-   ```powershell
-   D:\Project\XUN\tools\platform-tools\fastboot.exe boot D:\Project\XUN\recovery\pbrp_2025\pbrp_4.0_xun_FASTBOOT_BOOT.img
-   ```
-2. Expose the `win` partition (64 GiB NTFS) as USB Mass Storage:
-   ```powershell
-   adb push tools\deploy\pbrp_ums_enable.sh /tmp/
-   adb shell sh /tmp/pbrp_ums_enable.sh win
-   ```
-3. Run offline injection on the mounted Windows drive (e.g. `W:`):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools\deploy\inject-pbrp-ums.ps1 `
-     -WinDrive W: `
-     -BundleDir C:\path\to\XunBundle-arm64 `
-     -UmdDll C:\path\to\xungpu-umd-arm64\xungpu_d3d10.dll
-   ```
-   Optionally expose `esp` (`sh /tmp/pbrp_ums_enable.sh esp`) and pass `-EspDrive E:` to ensure `testsigning on` in BCD.
-4. Safely eject the UMS drive(s), run `adb shell sh /tmp/pbrp_ums_enable.sh off`, and reboot to Slot A (`Windows`).
-   - `XunGpuW` (`ACPI\TPZG0610`) + `xungpu_d3d10.dll` are active on boot (landscape + 180° upright + Adreno 610 DWM).
-   - `C:\xun\install.cmd` is staged in `SetupComplete.cmd` and local `GroupPolicy\Machine\Scripts\Startup\scripts.ini` (and `tools\unattend.xml` `specialize`) to install `Root\XunTouch` and remaining `Root\Xun*` drivers automatically (or run `C:\xun\install.cmd` directly from `Shift+F10` in OOBE).
+- **[Project-Silicium (`Mu-Silicium` & `Silicium-ACPI`)](https://github.com/Project-Silicium/Mu-Silicium)** — Snapdragon 680 (`SM6225` / `DivarPkg`) EDK2 UEFI & ACPI foundation
+- **[PitchBlack Recovery Project (PBRP)](https://pitchblackrecovery.com/) & [TWRP](https://twrp.me/)** — Custom Recovery foundation (`pbrp-4.0-xun-ars-v3-los24base`)
+- **[KernelZero123 (`UEFI-xun` & `UniXNU-xun`)](https://github.com/KernelZero123/UEFI-xun)** — Initial `xunPkg` / `SimpleFbRotate` & hardware bring-up notes
+- **[MakrSas (`topaz-woa`)](https://github.com/MakrSas/topaz-woa)** — SM6225 driver porting patterns, `mu-fat-fixes.patch`, DWC3 & ACPI references
+- **[ntdevlabs (`exynos9810-woa`)](https://github.com/ntdevlabs/exynos9810-woa)** — WinRE boot menu design inspiration & `S9WoA Sans` / Selawik typography (`NOTICE.md`)
+- **[max8rr8 (`mesa` `viogpu_win`)](https://gitlab.freedesktop.org/max8rr8/mesa/-/tree/viogpu_win) & Freedreno/Mesa** — User-mode `d3d10umd` + Freedreno WDDM Adreno 610 driver base (`xungpu_d3d10.dll`)
+- **[WOA-Project (`UEFIReader`)](https://github.com/WOA-Project/UEFIReader)**, **[herobuxx (`mi_driver`)](https://github.com/herobuxx/mi_driver)**, & **[bkerler (`edl`)](https://github.com/bkerler/edl)** — UEFI extraction, USB drivers, and Linux no-auth EDL `9008` rescue
+- **Xiaomi Redmi Pad SE (`xun`) WOA & Custom ROM Community** — Unit testing, panel reports, and firmware dumps

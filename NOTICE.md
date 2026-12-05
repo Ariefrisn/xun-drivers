@@ -1,32 +1,33 @@
-# Third-party notices
+# Third-Party Notices & Credits
 
-## ntdevlabs/exynos9810-woa (NTDEV) — WinRE-look boot menu
+`ARS PROJECT WOA XUN` (`xun-drivers`) stands on the work of open-source firmware, recovery, graphics, and Windows on ARM projects:
 
-The touch boot menu of the UEFI (`uefi/XunOtgDxe/WinRe.c`, bitmaps from `uefi/winre/mkwinre.py`)
-copies the Windows-Recovery-Environment look of **NTDEV's**
-[exynos9810-woa](https://github.com/ntdevlabs/exynos9810-woa) (`tools/twrp-winre`,
-commit `6e2cacf15f6b99b198ed12ad242da69eb2259bac`):
+## 1. Mu-Silicium & Silicium-ACPI (Project Silicium)
+- Upstream: https://github.com/Project-Silicium/Mu-Silicium & https://github.com/Project-Silicium/Silicium-ACPI
+- Used as the Snapdragon 680 (`SM6225` / `DivarPkg`) EDK2 UEFI base for `Mu-xun-v4.img` (`SimpleFbDxe`, `MassStorage`, `MemoryMapLib`, ACPI base tables).
+- `efi/XunBootGraphicsLib` / BootGraphics conventions follow `MsGraphicsPkg` (Microsoft, Intel, BSD-2-Clause-Patent).
 
-- the layout of the *Choose an option* page (tile size, icon / text positions, font sizes,
-  text colours) from `tools/twrp-winre/build.py`;
-- the icons `winre_ic_continue/recovery/poweroff/back.png` (original artwork of that
-  project), copied unchanged to `uefi/winre/third_party/exynos9810-woa/icons/` (the graphics
-  card icon is our own drawing in `mkwinre.py`, in the same stroke style);
-- the fonts `winre-light/semilight/regular.ttf`, copied unchanged to
-  `uefi/winre/third_party/exynos9810-woa/fonts/`.
+## 2. PitchBlack Recovery Project (PBRP) & TeamWin Recovery Project (TWRP)
+- Custom recovery base (`pbrp-4.0-xun-ars-v3-los24base.img`) built on the Redmi Pad SE (`xun`) LineageOS 24 device/kernel base with added VINTF manifests (`android.hardware.boot@1.2` QTI HAL + `hwservicemanager`), ConfigFS `mass_storage.0` (UMS) gadget, and CLI partitioning/filesystem utilities (`sgdisk`, `mkfs.fat`, `parted`, `awk`, `avbctl`).
 
-Code and artwork: Copyright (c) 2026, exynos9810-woa contributors, BSD-2-Clause-Patent —
-full text in `uefi/winre/third_party/exynos9810-woa/LICENSE`.
+## 3. ntdevlabs/exynos9810-woa (NTDEV) — XunDualBoot UI Assets
+- Upstream: https://github.com/ntdevlabs/exynos9810-woa (`tools/twrp-winre`, commit `6e2cacf15f6b99b198ed12ad242da69eb2259bac`, BSD-2-Clause-Patent)
+- `efi/XunDualBoot` references `S9WoA Sans` font metrics (`XunFont8x19.h`) derived from Microsoft's open-source **Selawik** (`SIL Open Font License 1.1`, https://github.com/microsoft/Selawik) and WinRE visual design inspiration. No proprietary Segoe UI font files are used.
 
-Fonts: compiled by exynos9810-woa from Microsoft's open-source **Selawik**
-(https://github.com/microsoft/Selawik), Copyright 2015 Microsoft Corporation, Reserved Font
-Name "Selawik", renamed "S9WoA Sans" as Modified Versions. SIL Open Font License 1.1 —
-`uefi/winre/third_party/exynos9810-woa/fonts/OFL.txt` (and that folder's README).
+## 4. KernelZero123 (`UEFI-xun` & `UniXNU-xun`)
+- Upstream: https://github.com/KernelZero123/UEFI-xun & https://github.com/KernelZero123/UniXNU-xun
+- Initial Redmi Pad SE (`xun`) `xunPkg` memory/configuration references, `SimpleFbRotate`, and hardware DTB/device notes.
 
-No Segoe UI or other Microsoft font files are used.
+## 5. MakrSas (`topaz-woa`)
+- Upstream: https://github.com/MakrSas/topaz-woa
+- Snapdragon 680 (`SM6225`) Windows on ARM driver architecture, `mu-fat-fixes.patch`, DWC3/ACPI patterns, and Mesa UMD packaging insights.
 
-## Mu-Silicium (Project Silicium)
+## 6. Mesa / Freedreno (`max8rr8/mesa` `viogpu_win`)
+- Upstream: https://gitlab.freedesktop.org/max8rr8/mesa/-/tree/viogpu_win
+- Provides `d3d10umd` + `gdikmt` WDDM user-mode display driver infrastructure combined with `mesa-overlay/` to build `xungpu_d3d10.dll` for Adreno 610 (`XunGpuW`).
 
-The UEFI is built from [Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium);
-`uefi/XunBootGraphicsLib` is based on MsGraphicsPkg BootGraphicsLib (Microsoft, Intel,
-BSD-2-Clause-Patent).
+## 7. Ecosystem Tools & Community
+- **WOA-Project** (`UEFIReader`, https://github.com/WOA-Project/UEFIReader)
+- **bkerler** (`edl`, https://github.com/bkerler/edl) — No-auth Qualcomm EDL `9008` rescue workflow for Linux
+- **herobuxx** (`mi_driver`, https://github.com/herobuxx/mi_driver) — Xiaomi USB Fastboot/ADB drivers
+- **Xiaomi Redmi Pad SE (`xun`) WOA & Custom ROM Community** — Device testing, panel dumps, and feedback
