@@ -1,5 +1,14 @@
 @echo off
-net session >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs -FilePath '%~f0'" & exit /b)
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    if /i "%~1"=="ELEVATED" (
+        echo [ERROR] Administrator privileges are required.
+        pause
+        exit /b 1
+    )
+    powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','\"%~f0\" ELEVATED' -Verb RunAs"
+    exit /b
+)
 chcp 65001 >nul
 rem XunTouch (FT8203 QUP0 SE0 SPI) installer + optional PRAM firmware staging
 cd /d "%~dp0"

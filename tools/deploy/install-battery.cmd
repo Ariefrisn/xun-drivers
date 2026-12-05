@@ -1,5 +1,14 @@
 @echo off
-net session >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs -FilePath '%~f0'" & exit /b)
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    if /i "%~1"=="ELEVATED" (
+        echo [ERROR] Administrator privileges are required.
+        pause
+        exit /b 1
+    )
+    powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','\"%~f0\" ELEVATED' -Verb RunAs"
+    exit /b
+)
 chcp 65001 >nul
 rem XunBattery, step 1 (runs from the flash drive): ONLY copies the package to C: and puts
 rem XunBattery-install.cmd on the desktop. Nothing is installed or removed here, so losing the

@@ -1,5 +1,14 @@
 @echo off
-net session >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs -FilePath '%~f0'" & exit /b)
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    if /i "%~1"=="ELEVATED" (
+        echo [ERROR] Administrator privileges are required.
+        pause
+        exit /b 1
+    )
+    powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','\"%~f0\" ELEVATED' -Verb RunAs"
+    exit /b
+)
 chcp 65001 >nul
 rem XunBluetooth: WCN3990/WCN3950 Bluetooth LowerFilter under inbox BthMini.sys.
 rem Requires BT firmware blobs (CRBTFW21.TLV / CRNV21.BIN etc.) in C:\xun\fw\bt\ and XunRpm v0.10+.
