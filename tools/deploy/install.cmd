@@ -28,18 +28,23 @@ if not defined DEVCON (
   exit /b 1
 )
 
-for /d %%d in ("%DRV%\*") do (
-  if exist "%%~d\xun-woa-test.cer" (
-    certutil -addstore -f Root "%%~d\xun-woa-test.cer" >> "%L%" 2>&1
-    certutil -addstore -f TrustedPublisher "%%~d\xun-woa-test.cer" >> "%L%" 2>&1
-  )
-)
+set _CER_DONE=0
 if exist "C:\xun\xun-woa-test.cer" (
   certutil -addstore -f Root "C:\xun\xun-woa-test.cer" >> "%L%" 2>&1
   certutil -addstore -f TrustedPublisher "C:\xun\xun-woa-test.cer" >> "%L%" 2>&1
+  set _CER_DONE=1
+)
+if "!_CER_DONE!"=="0" (
+  for /d %%d in ("%DRV%\*") do (
+    if "!_CER_DONE!"=="0" if exist "%%~d\xun-woa-test.cer" (
+      certutil -addstore -f Root "%%~d\xun-woa-test.cer" >> "%L%" 2>&1
+      certutil -addstore -f TrustedPublisher "%%~d\xun-woa-test.cer" >> "%L%" 2>&1
+      set _CER_DONE=1
+    )
+  )
 )
 
-if exist "C:\xun\umd\xungpu_d3d10.dll" (
+if not exist "%SystemRoot%\System32\xungpu_d3d10.dll" if exist "C:\xun\umd\xungpu_d3d10.dll" (
   copy /y "C:\xun\umd\xungpu_d3d10.dll" "%SystemRoot%\System32\xungpu_d3d10.dll" >> "%L%" 2>&1
 )
 if not exist C:\xun\umd.disable (
@@ -59,9 +64,12 @@ rem Check whether UEFI exposes ACPI\TPZG0610 (GPU0 + display)
 set HAS_GPU0=0
 "%DEVCON%" find ACPI\TPZG0610 2>nul | findstr /i "TPZG0610" >nul && set HAS_GPU0=1
 if "!HAS_GPU0!"=="1" (
-  if exist "%DRV%\XunGpuW\XunGpuW.inf" (
-    pnputil /add-driver "%DRV%\XunGpuW\XunGpuW.inf" /install >> "%L%" 2>&1
-    echo XunGpuW pnputil exit !errorlevel! >> "%L%"
+  "%DEVCON%" status ACPI\TPZG0610 2>&1 | findstr /c:"Driver is running" >nul
+  if errorlevel 1 (
+    if exist "%DRV%\XunGpuW\XunGpuW.inf" (
+      pnputil /add-driver "%DRV%\XunGpuW\XunGpuW.inf" /install >> "%L%" 2>&1
+      echo XunGpuW pnputil exit !errorlevel! >> "%L%"
+    )
   )
 ) else (
   if exist "%DRV%\XunDisplay\XunDisplay.inf" (
@@ -76,6 +84,18 @@ if "!HAS_GPU0!"=="1" (
   )
 )
 
+rem Install XunUsb LowerFilter on ACPI\PNP0D10 (USBXHCI.SYS) for USB Host / OTG if not attached
+"%DEVCON%" find ACPI\PNP0D10 2>nul | findstr /i "PNP0D10" >nul
+if not errorlevel 1 (
+  reg query "HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\PNP0D10" /s /v LowerFilters 2>nul | findstr /i "XunUsb" >nul
+  if errorlevel 1 (
+    if exist "%DRV%\XunUsb\XunUsb.inf" (
+      pnputil /add-driver "%DRV%\XunUsb\XunUsb.inf" /install >> "%L%" 2>&1
+      echo XunUsb pnputil exit !errorlevel! >> "%L%"
+    )
+  )
+)
+
 rem Remaining root-enumerated core drivers (never install XunModem together with XunWifi)
 for %%d in (XunButtons XunBacklight XunBattery XunCpu XunRpm) do (
   if exist "%DRV%\%%d\%%d.inf" (
@@ -83,11 +103,6 @@ for %%d in (XunButtons XunBacklight XunBattery XunCpu XunRpm) do (
     if errorlevel 1 (
       "%DEVCON%" install "%DRV%\%%d\%%d.inf" Root\%%d >> "%L%" 2>&1
       echo %%d install exit !errorlevel! >> "%L%"
-    ) else (
-      if /i "%%d"=="XunRpm" (
-        "%DEVCON%" update "%DRV%\%%d\%%d.inf" Root\%%d >> "%L%" 2>&1
-        echo %%d update exit !errorlevel! >> "%L%"
-      )
     )
   )
 )
@@ -112,9 +127,6 @@ for %%d in (XunAudio XunSpeaker XunBluetooth) do (
     if errorlevel 1 (
       "%DEVCON%" install "%DRV%\%%d\%%d.inf" Root\%%d >> "%L%" 2>&1
       echo %%d install exit !errorlevel! >> "%L%"
-    ) else (
-      "%DEVCON%" update "%DRV%\%%d\%%d.inf" Root\%%d >> "%L%" 2>&1
-      echo %%d update exit !errorlevel! >> "%L%"
     )
   )
 )

@@ -1,13 +1,13 @@
 ;
-; XunUsb.inf - USB3/DWC3 Host Mode bring-up & xHCI PDO for Redmi Pad SE (xun, SM6225)
-; Root-enumerated KMDF bus driver: initializes HS PHY + DWC3 host mode + SMMU SID 0x120
-; and enumerates ACPI\PNP0D10 (PCI\CC_0C0330) for Windows USBXHCI.SYS.
+; XunUsb.inf - KMDF LowerFilter for ACPI\PNP0D10 (USBXHCI.SYS) on Redmi Pad SE (xun, SM6225)
+; Runs before USBXHCI.SYS PrepareHardware to initialize SMMU SID 0x120, USB clocks,
+; SNPS Femto HS PHY, QSCRATCH HS-only, and DWC3 Host Mode (OTG).
 ;
 
 [Version]
 Signature   = "$WINDOWS NT$"
-Class       = System
-ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Class       = USB
+ClassGuid   = {36fc9e60-c465-11cf-8056-444553540000}
 Provider    = %ProviderName%
 CatalogFile = XunUsb.cat
 DriverVer   = ; set by stampinf
@@ -26,16 +26,28 @@ XunUsb.sys = 1,,
 %ManufacturerName% = Standard,NT$ARCH$.10.0...16299
 
 [Standard.NT$ARCH$.10.0...16299]
-%DeviceDesc% = XunUsb_Device, Root\XunUsb
+%DeviceDesc% = XunUsb_Device, ACPI\PNP0D10
 
 [XunUsb_Device.NT]
+Include   = usbxhci.inf
+Needs     = Generic.Install.NT
 CopyFiles = XunUsb_CopyFiles
 
 [XunUsb_CopyFiles]
 XunUsb.sys
 
+[XunUsb_Device.NT.HW]
+Include = usbxhci.inf
+Needs   = Generic.Install.NT.HW
+AddReg  = XunUsb_HW_AddReg
+
+[XunUsb_HW_AddReg]
+HKR,,"LowerFilters",0x00010008,"XunUsb"
+
 [XunUsb_Device.NT.Services]
-AddService = XunUsb, 0x00000002, XunUsb_Service
+Include    = usbxhci.inf
+Needs      = Generic.Install.NT.Services
+AddService = XunUsb, , XunUsb_Service
 
 [XunUsb_Service]
 DisplayName    = %ServiceDesc%
@@ -45,6 +57,8 @@ ErrorControl   = 1
 ServiceBinary  = %13%\XunUsb.sys
 
 [XunUsb_Device.NT.Wdf]
+Include     = usbxhci.inf
+Needs       = Generic.Install.NT.Wdf
 KmdfService = XunUsb, XunUsb_WdfSection
 
 [XunUsb_WdfSection]
