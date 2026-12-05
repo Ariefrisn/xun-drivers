@@ -1952,9 +1952,6 @@ ExecuteAction (
 
   if (Action == ACTION_WINDOWS) {
     CONST CHAR16 *Path = WINDOWS_BOOTMGFW_PATH;
-    if (Ctx->Found && ((Ctx->BootAAttrByte & 0x40U) == 0U || !Ctx->BootAGuidActive)) {
-      (VOID)SwitchGptActiveSlot (Ctx, L'a');
-    }
     if (Ui->GopReady) {
       RenderGopToast (Ui, "Booting Windows 11...", FALSE);
     } else {
